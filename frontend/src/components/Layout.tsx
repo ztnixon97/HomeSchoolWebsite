@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../api';
-import { useFeatures } from '../features';
+import { useVisibleFeatures } from '../features';
 import HomepageSnowfall from './HomepageSnowfall';
 
 export default function Layout() {
   const { user, logout, isAdmin } = useAuth();
-  const features = useFeatures();
+  const features = useVisibleFeatures();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
@@ -236,7 +236,7 @@ function NavLinks({ user, isAdmin, onClick, mobile }: {
   onClick?: () => void;
   mobile?: boolean;
 }) {
-  const features = useFeatures();
+  const features = useVisibleFeatures();
   const base = mobile
     ? "block px-3 py-1.5 rounded-lg text-ink/70 hover:text-ink hover:bg-ink/5 no-underline transition-colors"
     : "px-3 py-1.5 rounded-lg text-ink/70 hover:text-ink hover:bg-ink/5 no-underline transition-colors";
