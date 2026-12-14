@@ -10,6 +10,7 @@ import PushPrompt from './components/PushPrompt';
 
 // Public pages
 import Home from './pages/public/Home';
+import HolidayDrive from './pages/public/HolidayDrive';
 import Schedule from './pages/public/Schedule';
 import Blog from './pages/public/Blog';
 import About from './pages/public/About';
@@ -82,6 +83,7 @@ export default function App() {
           <Route element={<Layout />}>
             {/* Public */}
             <Route path="/" element={<Home />} />
+            <Route path="/holiday-lights/*" element={<HolidayDrive />} />
             <Route path="/schedule" element={<Schedule />} />
             <Route path="/blog" element={<FeatureGate feature="blog"><Blog /></FeatureGate>} />
             <Route path="/blog/:id" element={<FeatureGate feature="blog"><BlogPost /></FeatureGate>} />

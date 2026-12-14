@@ -540,7 +540,13 @@ async fn main() {
         let serve_static = ServeDir::new(&static_dir).not_found_service(spa_fallback);
 
         let lights = Router::new()
-            .nest_service("/holiday-lights", ServeDir::new(format!("{static_dir}/holiday-lights")))
+            .route_service("/holiday-lights/", ServeFile::new(&index_path))
+            .nest(
+                "/holiday-lights",
+                Router::new()
+                    .route_service("/", ServeFile::new(&index_path))
+                    .fallback_service(ServeDir::new(format!("{static_dir}/holiday-lights"))),
+            )
             .layer(middleware::from_fn(holiday_lights::season_gate));
         api.merge(lights).fallback_service(serve_static)
     } else {
