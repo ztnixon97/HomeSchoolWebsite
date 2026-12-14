@@ -3,11 +3,13 @@ import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../api';
 import { useFeatures } from '../features';
-import HomepageSnowfall from './HomepageSnowfall';
+import { HiddenEgg, HolidayCrest, HolidayHeaderLights, HolidayIntro } from '../holidays/HolidayDecor';
+import { useHolidayDecor } from '../holidays/useHolidays';
 
 export default function Layout() {
   const { user, logout, isAdmin } = useAuth();
   const features = useFeatures();
+  const holiday = useHolidayDecor();
   const [menuOpen, setMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const navigate = useNavigate();
@@ -38,7 +40,7 @@ export default function Layout() {
       <header className="bg-cream/90 backdrop-blur border-b border-cobalt/20 relative z-50">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3 no-underline group">
-            <div className="china-crest" />
+            <HolidayCrest decor={holiday} />
             <span className="text-sm font-semibold tracking-[0.25em] uppercase text-ink/70">WLPC</span>
           </Link>
 
@@ -150,7 +152,9 @@ export default function Layout() {
             )}
           </nav>
         )}
+        <HolidayHeaderLights decor={holiday} />
       </header>
+      <HolidayIntro decor={holiday} />
 
       <AnnouncementBanner showMemberAnnouncements={Boolean(user)} />
       {user && features.documents && <PendingDocumentsBanner />}
@@ -159,7 +163,8 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="bg-cream border-t border-ink/10">
+      <footer className="relative bg-cream border-t border-ink/10">
+        <HiddenEgg decor={holiday} />
         <div className="max-w-7xl mx-auto px-4 py-10">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
@@ -368,7 +373,6 @@ function AnnouncementBanner({ showMemberAnnouncements }: { showMemberAnnouncemen
   const banner = 'rounded-lg border px-4 py-3 flex items-start gap-3';
   return (
     <div className="max-w-7xl mx-auto w-full px-4 pt-4 space-y-2">
-      {holidayLights && <HomepageSnowfall />}
       {holidayLights && (
         <aside aria-label="Holiday lights tour" className={`${banner} ${styles.info} flex-wrap justify-between text-sm`}>
           <span className="font-semibold">Purcellville Holiday Lights</span>

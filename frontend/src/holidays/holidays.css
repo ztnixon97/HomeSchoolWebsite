@@ -1,0 +1,221 @@
+/* Holiday easter eggs. Everything here is decorative: no clicks, no layout shifts. */
+
+.holiday-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  animation: holiday-screen-visibility 6s linear both;
+}
+
+.holiday-particle {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.holiday-particle svg {
+  display: block;
+}
+
+.holiday-snow {
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px rgb(91 132 171 / 50%), 0 1px 4px rgb(31 75 122 / 30%);
+}
+
+.holiday-screen .holiday-fall,
+.holiday-screen .holiday-rise {
+  animation: holiday-drift 6s linear both;
+}
+
+.holiday-screen .holiday-twinkle {
+  animation: holiday-twinkle 1.6s ease-in-out var(--delay) 2 both;
+}
+
+.holiday-burst {
+  position: fixed;
+  z-index: 60;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.holiday-burst .holiday-particle {
+  left: 0;
+  top: 0;
+  animation: holiday-puff 1.7s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+
+@keyframes holiday-screen-visibility {
+  0%, 100% { opacity: 0; }
+  10%, 78% { opacity: 1; }
+}
+
+@keyframes holiday-drift {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(var(--dx), var(--dy)) rotate(var(--spin)); }
+}
+
+@keyframes holiday-twinkle {
+  0%, 100% { transform: scale(0) rotate(0deg); }
+  50% { transform: scale(1) rotate(var(--spin)); }
+}
+
+@keyframes holiday-puff {
+  0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--spin)); opacity: 0; }
+}
+
+/* Sleigh: glides across the top of the homepage on Christmas Eve and Day. */
+.holiday-sleigh {
+  position: fixed;
+  z-index: 45;
+  top: 22vh;
+  left: 0;
+  color: var(--cobalt);
+  pointer-events: none;
+  opacity: 0;
+  animation: holiday-sleigh-across 8s ease-in-out 0.8s both;
+}
+
+.holiday-sleigh svg {
+  animation: holiday-sleigh-bob 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes holiday-sleigh-across {
+  0% { transform: translate(-120px, 40px); opacity: 0; }
+  8% { opacity: 0.8; }
+  92% { opacity: 0.8; }
+  100% { transform: translate(calc(100vw + 20px), -30px); opacity: 0; }
+}
+
+@keyframes holiday-sleigh-bob {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(-6px) rotate(-1deg); }
+}
+
+/* String of lights hanging from the header's bottom border. */
+.holiday-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -7px;
+  height: 10px;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+}
+
+.holiday-lights::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7px;
+  background: radial-gradient(ellipse 16px 6px at 50% 0, transparent 70%, rgb(30 42 53 / 30%) 71%, transparent 82%) 0 0 / 32px 7px repeat-x;
+}
+
+.holiday-lights span {
+  position: relative;
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  box-shadow: 0 0 6px 1px currentColor;
+  color: rgb(255 220 150 / 45%);
+  animation: holiday-bulb 3s ease-in-out infinite;
+}
+
+.holiday-lights span::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: -2px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  background: #5b6670;
+}
+
+@keyframes holiday-bulb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@media (max-width: 640px) {
+  .holiday-lights span:nth-child(odd) { display: none; }
+}
+
+/* Crest wrapper: the ghost hides behind the crest and peeks out. */
+.holiday-crest {
+  position: relative;
+}
+
+.holiday-crest .china-crest {
+  z-index: 1;
+}
+
+.holiday-ghost {
+  position: absolute;
+  right: -4px;
+  top: 6px;
+  z-index: 0;
+  animation: holiday-ghost-peek 3.2s ease-in-out both;
+}
+
+@keyframes holiday-ghost-peek {
+  0%, 100% { transform: translate(-6px, 10px) rotate(0deg); }
+  25%, 70% { transform: translate(12px, -18px) rotate(14deg); }
+  40% { transform: translate(12px, -18px) rotate(4deg); }
+  55% { transform: translate(12px, -18px) rotate(18deg); }
+}
+
+/* Easter egg hidden in the footer. */
+.holiday-egg {
+  position: absolute;
+  top: 10px;
+  padding: 4px;
+  line-height: 0;
+  opacity: 0.85;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.holiday-egg:hover,
+.holiday-egg:focus-visible {
+  transform: rotate(-12deg) scale(1.15);
+  opacity: 1;
+}
+
+.holiday-egg-found {
+  position: fixed;
+  z-index: 60;
+  transform: translate(-50%, -150%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: white;
+  border: 1px solid rgb(31 75 122 / 20%);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cobalt);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: holiday-found 2.6s ease-out both;
+}
+
+@keyframes holiday-found {
+  0% { opacity: 0; transform: translate(-50%, -110%); }
+  15%, 75% { opacity: 1; transform: translate(-50%, -150%); }
+  100% { opacity: 0; transform: translate(-50%, -170%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-screen,
+  .holiday-sleigh,
+  .holiday-burst,
+  .holiday-ghost { display: none; }
+  .holiday-lights span { animation: none; }
+  .holiday-egg-found { animation: none; transform: translate(-50%, -150%); }
+}
