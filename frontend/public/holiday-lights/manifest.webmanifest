@@ -1,0 +1,22 @@
+{
+  "id": "/holiday-lights/",
+  "name": "2026 Purcellville Holiday Lights",
+  "short_name": "Holiday Lights",
+  "start_url": "/holiday-lights/",
+  "scope": "/holiday-lights/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#1f4b7a",
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

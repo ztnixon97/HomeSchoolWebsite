@@ -18,6 +18,7 @@ mod email;
 mod errors;
 mod features;
 mod models;
+mod holiday_lights;
 mod push;
 mod reminders;
 mod routes;
@@ -529,6 +530,8 @@ async fn main() {
         .route("/api/admin/payments/stats", get(routes::payments::admin_payment_stats))
         .route("/api/admin/payments/{id}", put(routes::payments::admin_update_payment).delete(routes::payments::admin_delete_payment));
 
+    let api = api.merge(holiday_lights::api());
+
     // In production, serve the React frontend for any non-API route.
     // This enables client-side routing (React Router) to work correctly.
     let app = if is_production {
@@ -536,7 +539,10 @@ async fn main() {
         let spa_fallback = ServeFile::new(&index_path);
         let serve_static = ServeDir::new(&static_dir).not_found_service(spa_fallback);
 
-        api.fallback_service(serve_static)
+        let lights = Router::new()
+            .nest_service("/holiday-lights", ServeDir::new(format!("{static_dir}/holiday-lights")))
+            .layer(middleware::from_fn(holiday_lights::season_gate));
+        api.merge(lights).fallback_service(serve_static)
     } else {
         // In dev, Vite handles the frontend — just serve API
         api
