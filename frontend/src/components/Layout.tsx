@@ -3,7 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../api';
 import { useFeatures } from '../features';
-import { HiddenEgg, HolidayCrest, HolidayHeaderLights, HolidayIntro } from '../holidays/HolidayDecor';
+import { HiddenEgg, HolidayCrest, HolidayStringLights, HolidayIntro } from '../holidays/HolidayDecor';
 import { useHolidayDecor } from '../holidays/useHolidays';
 
 export default function Layout() {
@@ -152,10 +152,10 @@ export default function Layout() {
             )}
           </nav>
         )}
-        <HolidayHeaderLights decor={holiday} />
       </header>
       <HolidayIntro decor={holiday} />
 
+      <HolidayStringLights decor={holiday} />
       <AnnouncementBanner showMemberAnnouncements={Boolean(user)} />
       {user && features.documents && <PendingDocumentsBanner />}
 
@@ -372,7 +372,7 @@ function AnnouncementBanner({ showMemberAnnouncements }: { showMemberAnnouncemen
 
   const banner = 'rounded-lg border px-4 py-3 flex items-start gap-3';
   return (
-    <div className="max-w-7xl mx-auto w-full px-4 pt-4 space-y-2">
+    <div className="relative z-[2] max-w-7xl mx-auto w-full px-4 pt-4 space-y-2">
       {holidayLights && (
         <aside aria-label="Holiday lights tour" className={`${banner} ${styles.info} flex-wrap justify-between text-sm`}>
           <span className="font-semibold">Purcellville Holiday Lights</span>

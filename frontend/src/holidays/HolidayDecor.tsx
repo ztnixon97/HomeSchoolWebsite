@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { HolidayDecor, Particles } from './calendar';
 import { BurstParticles, ScreenParticles } from './HolidayParticles';
@@ -76,17 +76,101 @@ function Sleigh() {
   );
 }
 
-const BULB_COLORS = ['#d94040', '#2f8f4e', '#e8b33a', '#3d72c4'];
+const BULB_COLORS = ['#ff5a4f', '#4fd27a', '#ffc94a', '#5aa8ff', '#ff8fd0'];
+const LIGHTS_HEIGHT = 220;
 
-/** A twinkling string of lights hung along the bottom edge of the header. */
-export function HolidayHeaderLights({ decor }: { decor: HolidayDecor }) {
-  if (!decor.headerLights) return null;
+/** Points along a hanging strand from (x0, y0) to (x1, y1) that sags by `sag`. */
+function swag(x0: number, y0: number, x1: number, y1: number, sag: number) {
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2 + sag * 2;
+  const at = (t: number) => ({
+    x: (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t ** 2 * x1,
+    y: (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t ** 2 * y1,
+  });
+  return { path: `M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`, at };
+}
+
+function strandsFor(width: number) {
+  const strands: { path: string; bulbs: { x: number; y: number; angle: number }[] }[] = [];
+  // A long front strand in deep swoops, and a fainter one behind it, offset by half a swoop.
+  // Phones have less room above the hero's text, so the swoops are shallower there.
+  const narrow = width < 768;
+  const rows = [
+    { top: narrow ? 6 : 26, sag: narrow ? 30 : 46, span: Math.max(260, width / Math.max(2, Math.round(width / 460))), offset: 0 },
+    { top: narrow ? 0 : 8, sag: narrow ? 18 : 30, span: Math.max(200, width / Math.max(2, Math.round(width / 340))), offset: 0.5 },
+  ];
+  rows.forEach(({ top, sag, span, offset }, row) => {
+    for (let x0 = -span * offset; x0 < width; x0 += span) {
+      const { path, at } = swag(x0, top, x0 + span, top, sag);
+      const count = Math.round(span / 34);
+      const bulbs = Array.from({ length: count - 1 }, (_, i) => {
+        const t = (i + 1) / count;
+        const p = at(t);
+        const next = at(t + 0.01);
+        return { ...p, angle: (Math.atan2(next.y - p.y, next.x - p.x) * 180) / Math.PI };
+      });
+      strands.push({ path, bulbs: row === 0 ? bulbs : bulbs.filter((_, i) => i % 2 === 0) });
+    }
+  });
+  return strands;
+}
+
+/** Glowing strands of lights draped across the top of the homepage, behind the hero's content. */
+export function HolidayStringLights({ decor }: { decor: HolidayDecor }) {
+  const onHome = useLocation().pathname === '/';
+  const [box, setBox] = useState<{ top: number; width: number } | null>(null);
+
+  useEffect(() => {
+    if (!decor.stringLights || !onHome) return;
+    const measure = () => {
+      const main = document.querySelector('main');
+      if (!main) return;
+      const rect = main.getBoundingClientRect();
+      setBox({ top: Math.round(rect.top + window.scrollY), width: document.documentElement.clientWidth });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [decor.stringLights, onHome]);
+
+  const strands = useMemo(() => (box ? strandsFor(box.width) : []), [box]);
+  if (!decor.stringLights || !onHome || !box) return null;
+
+  let n = 0;
   return (
-    <div className="holiday-lights" aria-hidden="true">
-      {Array.from({ length: 36 }, (_, i) => (
-        <span key={i} style={{ background: BULB_COLORS[i % BULB_COLORS.length], animationDelay: `${(i * 677) % 3000}ms` }} />
+    <svg
+      className="holiday-string-lights"
+      style={{ top: box.top }}
+      width={box.width}
+      height={LIGHTS_HEIGHT}
+      viewBox={`0 0 ${box.width} ${LIGHTS_HEIGHT}`}
+      aria-hidden="true"
+    >
+      <defs>
+        <filter id="holiday-bulb-glow" x="-200%" y="-200%" width="500%" height="500%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
+      {strands.map((strand, s) => (
+        <g key={s} className={s % 2 ? 'holiday-strand-back' : undefined}>
+          <path d={strand.path} className="holiday-wire" />
+          {strand.bulbs.map(bulb => {
+            const i = n++;
+            const color = BULB_COLORS[i % BULB_COLORS.length];
+            const delay = `${(i * 677) % 4000}ms`;
+            return (
+              <g key={i} transform={`translate(${bulb.x} ${bulb.y}) rotate(${bulb.angle})`}>
+                <circle cy="7" r="9" fill={color} filter="url(#holiday-bulb-glow)" className="holiday-glow" style={{ animationDelay: delay }} />
+                <rect x="-2" y="-1" width="4" height="3.5" rx="0.8" fill="#4a5560" />
+                <ellipse cy="7" rx="3.6" ry="5" fill={color} className="holiday-bulb" style={{ animationDelay: delay }} />
+                <ellipse cx="-1.2" cy="5.2" rx="1" ry="1.8" fill="white" opacity="0.55" />
+              </g>
+            );
+          })}
+        </g>
       ))}
-    </div>
+    </svg>
   );
 }
 

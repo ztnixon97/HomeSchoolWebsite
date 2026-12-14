@@ -27,8 +27,8 @@ export interface Holiday {
   intro?: Particles;
   /** A small puff from the logo when someone taps it. */
   logoTap?: Particles;
-  /** Twinkling string of lights along the bottom of the header. */
-  headerLights?: boolean;
+  /** Glowing strands of lights draped behind the homepage hero. */
+  stringLights?: boolean;
   /** A tiny sleigh glides across the homepage once per visit. */
   sleigh?: boolean;
   /** A friendly ghost peeks out from behind the logo (tap the logo to see it again). */
@@ -102,7 +102,7 @@ export const HOLIDAYS: Holiday[] = [
     dates: span(12, 1, 1, 1),
     intro: { shape: 'snow', motion: 'fall' },
     logoTap: { shape: 'snow', motion: 'fall' },
-    headerLights: true,
+    stringLights: true,
   },
   {
     id: 'valentines',
@@ -174,7 +174,7 @@ export interface HolidayDecor {
   key: string;
   intro?: Particles;
   logoTap?: Particles;
-  headerLights: boolean;
+  stringLights: boolean;
   sleigh: boolean;
   ghostPeek: boolean;
   hiddenEgg: boolean;
@@ -186,7 +186,7 @@ export function decorFor(date: Date): HolidayDecor {
     key: `${active.map(h => h.id).join('+')}-${date.getFullYear()}`,
     intro: active.find(h => h.intro)?.intro,
     logoTap: active.find(h => h.logoTap)?.logoTap,
-    headerLights: active.some(h => h.headerLights),
+    stringLights: active.some(h => h.stringLights),
     sleigh: active.some(h => h.sleigh),
     ghostPeek: active.some(h => h.ghostPeek),
     hiddenEgg: active.some(h => h.hiddenEgg),

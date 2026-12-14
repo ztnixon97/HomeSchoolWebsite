@@ -98,54 +98,46 @@
   to { transform: translateY(-6px) rotate(-1deg); }
 }
 
-/* String of lights hanging from the header's bottom border. */
-.holiday-lights {
+/*
+ * Strands of lights draped across the top of the homepage. The layer sits at
+ * z-index 1, above the hero's background but below its content (the hero's
+ * children are positioned at z-index 1 and come later in the page).
+ */
+.holiday-string-lights {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: -7px;
-  height: 10px;
-  display: flex;
-  justify-content: space-around;
+  z-index: 1;
   pointer-events: none;
+  overflow: visible;
 }
 
-.holiday-lights::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 7px;
-  background: radial-gradient(ellipse 16px 6px at 50% 0, transparent 70%, rgb(30 42 53 / 30%) 71%, transparent 82%) 0 0 / 32px 7px repeat-x;
+.holiday-wire {
+  fill: none;
+  stroke: rgb(30 42 53 / 28%);
+  stroke-width: 1.3;
 }
 
-.holiday-lights span {
-  position: relative;
-  width: 6px;
-  height: 9px;
-  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-  box-shadow: 0 0 6px 1px currentColor;
-  color: rgb(255 220 150 / 45%);
-  animation: holiday-bulb 3s ease-in-out infinite;
+.holiday-strand-back {
+  opacity: 0.55;
 }
 
-.holiday-lights span::before {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: -2px;
-  width: 4px;
-  height: 3px;
-  border-radius: 1px;
-  background: #5b6670;
+.holiday-glow {
+  opacity: 0.75;
+  animation: holiday-glow 4s ease-in-out infinite;
+}
+
+.holiday-bulb {
+  animation: holiday-bulb 4s ease-in-out infinite;
+}
+
+@keyframes holiday-glow {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.3; }
 }
 
 @keyframes holiday-bulb {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
-}
-
-@media (max-width: 640px) {
-  .holiday-lights span:nth-child(odd) { display: none; }
+  50% { opacity: 0.7; }
 }
 
 /* Crest wrapper: the ghost hides behind the crest and peeks out. */
@@ -216,6 +208,7 @@
   .holiday-sleigh,
   .holiday-burst,
   .holiday-ghost { display: none; }
-  .holiday-lights span { animation: none; }
+  .holiday-glow,
+  .holiday-bulb { animation: none; }
   .holiday-egg-found { animation: none; transform: translate(-50%, -150%); }
 }
