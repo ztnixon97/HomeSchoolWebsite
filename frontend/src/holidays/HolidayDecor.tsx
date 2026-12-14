@@ -76,7 +76,7 @@ function Sleigh() {
   );
 }
 
-const BULB_COLORS = ['#ff5a4f', '#4fd27a', '#ffc94a', '#5aa8ff', '#ff8fd0'];
+const BULB_COLORS = ['#ff5a4f', '#4fd27a', '#ffc94a', '#5aa8ff'];
 const LIGHTS_HEIGHT = 220;
 
 /** Points along a hanging strand from (x0, y0) to (x1, y1) that sags by `sag`. */
@@ -91,27 +91,26 @@ function swag(x0: number, y0: number, x1: number, y1: number, sag: number) {
 }
 
 function strandsFor(width: number) {
-  const strands: { path: string; bulbs: { x: number; y: number; angle: number }[] }[] = [];
-  // A long front strand in deep swoops, and a fainter one behind it, offset by half a swoop.
-  // Phones have less room above the hero's text, so the swoops are shallower there.
+  // One strand hung in a few wide swoops. Phones have less room above the
+  // hero's text, so the swoops are shallower there.
   const narrow = width < 768;
-  const rows = [
-    { top: narrow ? 6 : 26, sag: narrow ? 30 : 46, span: Math.max(260, width / Math.max(2, Math.round(width / 460))), offset: 0 },
-    { top: narrow ? 0 : 8, sag: narrow ? 18 : 30, span: Math.max(200, width / Math.max(2, Math.round(width / 340))), offset: 0.5 },
-  ];
-  rows.forEach(({ top, sag, span, offset }, row) => {
-    for (let x0 = -span * offset; x0 < width; x0 += span) {
-      const { path, at } = swag(x0, top, x0 + span, top, sag);
-      const count = Math.round(span / 34);
-      const bulbs = Array.from({ length: count - 1 }, (_, i) => {
-        const t = (i + 1) / count;
-        const p = at(t);
-        const next = at(t + 0.01);
-        return { ...p, angle: (Math.atan2(next.y - p.y, next.x - p.x) * 180) / Math.PI };
-      });
-      strands.push({ path, bulbs: row === 0 ? bulbs : bulbs.filter((_, i) => i % 2 === 0) });
-    }
-  });
+  const top = narrow ? 4 : 18;
+  const sag = narrow ? 28 : 50;
+  const swoops = Math.max(2, Math.round(width / 560));
+  const span = width / swoops;
+  const strands: { path: string; bulbs: { x: number; y: number; angle: number }[] }[] = [];
+  for (let k = 0; k < swoops; k++) {
+    const x0 = k * span;
+    const { path, at } = swag(x0, top, x0 + span, top, sag);
+    const count = Math.max(4, Math.round(span / 70));
+    const bulbs = Array.from({ length: count - 1 }, (_, i) => {
+      const t = (i + 1) / count;
+      const p = at(t);
+      const next = at(t + 0.01);
+      return { ...p, angle: (Math.atan2(next.y - p.y, next.x - p.x) * 180) / Math.PI };
+    });
+    strands.push({ path, bulbs });
+  }
   return strands;
 }
 
@@ -149,11 +148,11 @@ export function HolidayStringLights({ decor }: { decor: HolidayDecor }) {
     >
       <defs>
         <filter id="holiday-bulb-glow" x="-200%" y="-200%" width="500%" height="500%">
-          <feGaussianBlur stdDeviation="5" />
+          <feGaussianBlur stdDeviation="11" />
         </filter>
       </defs>
       {strands.map((strand, s) => (
-        <g key={s} className={s % 2 ? 'holiday-strand-back' : undefined}>
+        <g key={s}>
           <path d={strand.path} className="holiday-wire" />
           {strand.bulbs.map(bulb => {
             const i = n++;
@@ -161,7 +160,7 @@ export function HolidayStringLights({ decor }: { decor: HolidayDecor }) {
             const delay = `${(i * 677) % 4000}ms`;
             return (
               <g key={i} transform={`translate(${bulb.x} ${bulb.y}) rotate(${bulb.angle})`}>
-                <circle cy="7" r="9" fill={color} filter="url(#holiday-bulb-glow)" className="holiday-glow" style={{ animationDelay: delay }} />
+                <circle cy="7" r="17" fill={color} filter="url(#holiday-bulb-glow)" className="holiday-glow" style={{ animationDelay: delay }} />
                 <rect x="-2" y="-1" width="4" height="3.5" rx="0.8" fill="#4a5560" />
                 <ellipse cy="7" rx="3.6" ry="5" fill={color} className="holiday-bulb" style={{ animationDelay: delay }} />
                 <ellipse cx="-1.2" cy="5.2" rx="1" ry="1.8" fill="white" opacity="0.55" />
