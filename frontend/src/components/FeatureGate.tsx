@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { useFeatures, type FeatureFlags } from '../features';
+import { useFeatures, useFeaturesLoaded, type FeatureFlags } from '../features';
 import { useAuth } from '../auth';
 
 interface Props {
@@ -9,7 +9,10 @@ interface Props {
 
 export default function FeatureGate({ children, feature }: Props) {
   const features = useFeatures();
+  const loaded = useFeaturesLoaded();
   const { user } = useAuth();
+
+  if (!loaded) return null;
 
   if (!features[feature]) {
     return (
