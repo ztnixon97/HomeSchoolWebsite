@@ -19,6 +19,8 @@ function useOncePerVisit(key: string, enabled: boolean, durationMs: number) {
     return () => {
       window.cancelAnimationFrame(start);
       window.clearTimeout(stop);
+      // Leaving mid-effect must not leave it "on" for the next time it's enabled.
+      setShownKey(null);
     };
   }, [key, enabled, durationMs]);
   return enabled && shownKey === key;
