@@ -35,18 +35,41 @@ const defaults: FeatureFlags = {
   payments: true,
 };
 
-const FeatureContext = createContext<FeatureFlags>(defaults);
+const hidden = Object.fromEntries(Object.keys(defaults).map(k => [k, false])) as unknown as FeatureFlags;
+
+interface FeatureState {
+  flags: FeatureFlags;
+  loaded: boolean;
+}
+
+const FeatureContext = createContext<FeatureState>({ flags: defaults, loaded: false });
 
 export function FeatureProvider({ children }: { children: ReactNode }) {
-  const [flags, setFlags] = useState<FeatureFlags>(defaults);
+  const [state, setState] = useState<FeatureState>({ flags: defaults, loaded: false });
 
   useEffect(() => {
-    api.get<FeatureFlags>('/api/features').then(setFlags).catch(() => {});
+    api.get<FeatureFlags>('/api/features')
+      .then(flags => setState({ flags, loaded: true }))
+      // If the flags can't be fetched, fall back to the defaults rather than hiding everything.
+      .catch(() => setState(s => ({ ...s, loaded: true })));
   }, []);
 
-  return <FeatureContext.Provider value={flags}>{children}</FeatureContext.Provider>;
+  return <FeatureContext.Provider value={state}>{children}</FeatureContext.Provider>;
 }
 
 export function useFeatures() {
-  return useContext(FeatureContext);
+  return useContext(FeatureContext).flags;
+}
+
+export function useFeaturesLoaded() {
+  return useContext(FeatureContext).loaded;
+}
+
+/**
+ * Flags for deciding what to show in menus and on pages. Every feature reads as
+ * off until the real flags arrive, so disabled features never flash on screen.
+ */
+export function useVisibleFeatures() {
+  const { flags, loaded } = useContext(FeatureContext);
+  return loaded ? flags : hidden;
 }
