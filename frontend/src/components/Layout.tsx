@@ -3,6 +3,7 @@ import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { api } from '../api';
 import { useFeatures } from '../features';
+import HomepageSnowfall from './HomepageSnowfall';
 
 export default function Layout() {
   const { user, logout, isAdmin } = useAuth();
@@ -367,6 +368,7 @@ function AnnouncementBanner({ showMemberAnnouncements }: { showMemberAnnouncemen
   const banner = 'rounded-lg border px-4 py-3 flex items-start gap-3';
   return (
     <div className="max-w-7xl mx-auto w-full px-4 pt-4 space-y-2">
+      {holidayLights && <HomepageSnowfall />}
       {holidayLights && (
         <aside aria-label="Holiday lights tour" className={`${banner} ${styles.info} flex-wrap justify-between text-sm`}>
           <span className="font-semibold">Purcellville Holiday Lights</span>
