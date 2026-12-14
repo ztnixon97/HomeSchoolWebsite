@@ -1,23 +1,27 @@
 'use strict';
-const $=id=>document.getElementById(id);
+export function mountHolidayDrive(root) {
+const $=id=>root.querySelector('#'+id);
+const abort = new AbortController();
+const { signal } = abort;
+const on=(element,event,handler)=>element?.addEventListener(event,handler,{signal});
 const routeColor='#a12a39';
 const deadline=Date.parse('2027-01-01T05:00:00Z');
 function isExpired(){
   if(Date.now()<deadline)return false;
-  $('tour').hidden=true;$('expired').hidden=false;$('install').hidden=true;return true;
+  $('tour').hidden=true;$('expired').hidden=false;if($('install'))$('install').hidden=true;return true;
 }
 let promptForInstall;
-window.addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();if(isExpired())return;
+on(window,'beforeinstallprompt',e=>{
+  if(!$('install')||isExpired())return;e.preventDefault();
   promptForInstall=e;$('install').hidden=false;
 });
-$('install').addEventListener('click',async ()=>{
+on($('install'),'click',async ()=>{
   if(promptForInstall)await promptForInstall.prompt();
   promptForInstall=null;$('install').hidden=true;
 });
-window.addEventListener('appinstalled',()=>{$('install').hidden=true;});
-document.addEventListener('visibilitychange',isExpired);
-setInterval(isExpired,30000);
+on(window,'appinstalled',()=>{if($('install'))$('install').hidden=true;});
+on(document,'visibilitychange',isExpired);
+const interval=setInterval(isExpired,30000);
 if('serviceWorker' in navigator&&!isExpired()){
   navigator.serviceWorker.register('/holiday-lights/sw.js',{scope:'/holiday-lights/'}).catch(()=>{});
 }
@@ -56,7 +60,7 @@ function fit(){
   if(map&&currentBounds?.isValid())map.fitBounds(currentBounds,{padding:[33,33],maxZoom:16});
 }
 async function api(path,payload){
-  const r=await fetch(path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{});
+  const r=await fetch(path,payload?{signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{signal});
   if(!(r.headers.get('Content-Type')||'').includes('application/json'))throw Error('The service didn’t return a route. Try again.');
   const data=await r.json();
   if(!r.ok){const e=Error(data.error||'Can’t plan the drive.');e.matches=data.matches;throw e;}
@@ -94,7 +98,7 @@ function drawLinks(){
     $('links').append(a);
   }
 }
-$('providers').addEventListener('click',e=>{
+on($('providers'),'click',e=>{
   const b=e.target.closest('button[data-provider]');
   if(b){provider=b.dataset.provider;drawLinks();}
 });
@@ -104,30 +108,30 @@ function addressMatches(matches){
   for(const address of matches){
     const b=make('button',address.address,'address-match');
     b.type='button';
-    b.addEventListener('click',()=>{
+    on(b,'click',()=>{
       resolved=address;$('start').value=address.address;addressMatches([]);
       $('form').requestSubmit();
     });
     $('matches').append(b);
   }
 }
-$('start').addEventListener('input',()=>{
+on($('start'),'input',()=>{
   resolved=null;addressMatches([]);resetRoute();showPins();status('');
 });
 function choose(){
   $('choices').replaceChildren();
   rows.forEach(s=>{
     const row=make('label',null,'choice'), cb=make('input');cb.type='checkbox';cb.checked=selected.has(s.id);
-    cb.addEventListener('change',()=>{if(cb.checked)selected.add(s.id);else selected.delete(s.id);
+    on(cb,'change',()=>{if(cb.checked)selected.add(s.id);else selected.delete(s.id);
       resetRoute();updateSelection();showPins();status('');});
     row.append(cb,make('span',String(s.id),'display-id'),make('span',s.address));$('choices').append(row);
   });
   updateSelection();showPins();
 }
-$('all').addEventListener('click',()=>{selected=new Set(rows.map(s=>s.id));resetRoute();choose();status('');});
-$('none').addEventListener('click',()=>{selected.clear();resetRoute();choose();status('');});
-$('fit').addEventListener('click',fit);
-$('form').addEventListener('submit',async event=>{
+on($('all'),'click',()=>{selected=new Set(rows.map(s=>s.id));resetRoute();choose();status('');});
+on($('none'),'click',()=>{selected.clear();resetRoute();choose();status('');});
+on($('fit'),'click',fit);
+on($('form'),'submit',async event=>{
   event.preventDefault();if(isExpired()||!selected.size)return;
   const start=$('start').value.trim();if(!start){status('Enter a starting address or coordinates.',true);return;}
   $('form').setAttribute('aria-busy','true');updateSelection();$('choose').inert=true;$('start').disabled=true;
@@ -135,17 +139,18 @@ $('form').addEventListener('submit',async event=>{
   try{
     const request={start,displays:[...selected].sort((a,b)=>a-b)};
     if(resolved&&resolved.address===start)request.resolved=resolved;
-    render(await api('/api/holiday-lights/plan',request));addressMatches([]);status('');
+    const data=await api('/api/holiday-lights/plan',request);if(signal.aborted)return;render(data);addressMatches([]);status('');
   }catch(e){
+    if(signal.aborted)return;
     const candidates=Array.isArray(e.matches)?e.matches:[];
     addressMatches(candidates);status(e.message,!candidates.length);
   }
-  finally{$('form').removeAttribute('aria-busy');$('choose').inert=false;$('start').disabled=false;updateSelection();}
+  finally{if(!signal.aborted){$('form').removeAttribute('aria-busy');$('choose').inert=false;$('start').disabled=false;updateSelection();}}
 });
 (async()=>{
   if(isExpired())return;
   try{
-    const data=await api('/api/holiday-lights/displays');rows=data.displays;selected=new Set(rows.map(s=>s.id));
+    const data=await api('/api/holiday-lights/displays');if(signal.aborted)return;rows=data.displays;selected=new Set(rows.map(s=>s.id));
     if(window.L){
       map=L.map('map',{scrollWheelZoom:false}).setView([39.137,-77.713],14);
       L.tileLayer(data.tiles,{maxZoom:19,attribution:data.attribution}).addTo(map);
@@ -154,5 +159,9 @@ $('form').addEventListener('submit',async event=>{
       currentBounds=L.latLngBounds(rows.map(s=>[s.lat,s.lon]));fit();
     }else{$('map-caption').textContent='Map unavailable; driving links still work.';}
     choose();status('');
-  }catch(e){status(e.message,true);}
+  }catch(e){if(!signal.aborted)status(e.message,true);}
 })();
+
+return ()=>{abort.abort();clearInterval(interval);map?.remove();};
+}
+if(document.body.hasAttribute('data-lights-offline'))mountHolidayDrive(document);

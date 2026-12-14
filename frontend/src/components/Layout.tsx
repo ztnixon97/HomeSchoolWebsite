@@ -372,7 +372,7 @@ function AnnouncementBanner({ showMemberAnnouncements }: { showMemberAnnouncemen
       {holidayLights && (
         <aside aria-label="Holiday lights tour" className={`${banner} ${styles.info} flex-wrap justify-between text-sm`}>
           <span className="font-semibold">Purcellville Holiday Lights</span>
-          <a href="/holiday-lights/" className="font-semibold text-cobalt underline underline-offset-4 hover:text-cobalt-dark">Plan your drive</a>
+          <Link to="/holiday-lights/" className="font-semibold text-cobalt underline underline-offset-4 hover:text-cobalt-dark">Plan your drive</Link>
         </aside>
       )}
       {visible.map(a => (
