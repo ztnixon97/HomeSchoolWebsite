@@ -8,17 +8,17 @@
 <body>
 <nav class="coop-bar" aria-label="Western Loudoun Preschool Co-op"><div class="wrap coop-links"><a href="/" class="coop-brand"><img src="/chicken-logo.svg" alt="" width="36" height="36">Western Loudoun Preschool Co-op</a><button type="button" id="install" class="text-button" hidden>Install tour</button></div></nav>
 <header class="mast"><div class="wrap mast-inner"><div>
-  <p class="location">PURCELLVILLE, VIRGINIA <span aria-hidden="true">/</span> DECEMBER 2026</p>
+  <p class="location">PURCELLVILLE <span aria-hidden="true">/</span> 2026</p>
   <h1>Holiday Lights Tour</h1>
-</div><a class="source" href="https://purcellvilleva.gov/DocumentCenter/View/14477/2026-Holiday-Lights-Tour-Scavenger-Hunt-and-Map" target="_blank" rel="noopener">Town map &amp; scavenger hunt ↗</a></div></header>
+</div><a class="source" href="https://purcellvilleva.gov/DocumentCenter/View/14477/2026-Holiday-Lights-Tour-Scavenger-Hunt-and-Map" target="_blank" rel="noopener">Town map &amp; hunt ↗</a></div></header>
 <p id="expired" class="wrap ended" hidden>The 2026 tour planner has ended. <a href="/">Back to the co-op</a></p><main id="tour" class="wrap layout">
 <aside class="controls">
   <form id="form">
-    <label for="start">Starting address</label>
+    <label for="start">Start &amp; finish</label>
     <div class="input-row"><input id="start" required maxlength="300" autocomplete="street-address"
-      placeholder="Street address, city, state" aria-describedby="start-help"><button type="submit" id="submit" disabled>Plan drive</button></div>
-    <p class="help" id="start-help">Returns to your start. You can also enter latitude, longitude.</p>
-    <p id="status" role="status" aria-live="polite">Loading the town’s displays…</p>
+      placeholder="Address or coordinates"><button type="submit" id="submit" disabled>Plan drive</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="matches" class="matches" role="group" aria-label="Matching addresses" hidden></div>
     <details id="choose"><summary><span>Displays</span> <span id="selection-count"></span></summary>
       <div class="selection-tools"><button type="button" class="text-button" id="all">Select all</button><button type="button" class="text-button" id="none">Clear</button></div>
       <div id="choices" class="choices"></div>
@@ -26,17 +26,19 @@
   </form>
   <section id="results" hidden aria-labelledby="results-title">
     <h2 id="results-title">Your drive</h2>
-    <p id="stats" class="summary"></p><div id="links"></div>
+    <p id="stats" class="summary"></p>
+    <div id="providers" class="providers" role="group" aria-label="Directions app">
+      <button type="button" data-provider="apple" aria-pressed="true">Apple Maps</button>
+      <button type="button" data-provider="google" aria-pressed="false">Google Maps</button>
+    </div><div id="links"></div>
     <details><summary>Stop order</summary><ol id="order"></ol></details>
-    <p class="help" id="route-note"></p>
   </section>
 </aside>
 <section class="map-section" aria-label="Map of the holiday lights tour">
- <div class="map-head"><div><strong>2026 displays</strong><span id="map-caption">28 locations on the town map</span></div>
+ <div class="map-head"><strong id="map-caption">28 displays</strong>
  <button type="button" id="fit" class="text-button">Fit map</button></div>
  <div id="map" aria-label="Interactive street map"></div>
  <p class="legend"><span class="dot" aria-hidden="true"></span> Display <span class="line" aria-hidden="true"></span> Planned drive <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map issue</a></p>
 </section>
 </main>
-<footer class="wrap">Starting addresses are used for routing and aren’t saved by the planner. Driving estimates exclude time at the displays. Add this page to your Home Screen to keep the stop list handy; new routes and street tiles need internet.</footer>
 </body></html>
