@@ -151,7 +151,7 @@ export default function Layout() {
         )}
       </header>
 
-      {user && <AnnouncementBanner />}
+      <AnnouncementBanner showMemberAnnouncements={Boolean(user)} />
       {user && features.documents && <PendingDocumentsBanner />}
 
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
@@ -306,7 +306,29 @@ interface Announcement {
   announcement_type: string;
 }
 
-function AnnouncementBanner() {
+const HOLIDAY_LIGHTS_END = Date.parse('2027-01-01T05:00:00Z');
+
+function AnnouncementBanner({ showMemberAnnouncements }: { showMemberAnnouncements: boolean }) {
+  const { pathname } = useLocation();
+  const [holidayLightsActive, setHolidayLightsActive] = useState(() => Date.now() < HOLIDAY_LIGHTS_END);
+  const holidayLights = pathname === '/' && holidayLightsActive;
+
+  useEffect(() => {
+    if (!holidayLightsActive) return;
+    let timer: number;
+    const check = () => {
+      window.clearTimeout(timer);
+      const remaining = HOLIDAY_LIGHTS_END - Date.now();
+      if (remaining <= 0) setHolidayLightsActive(false);
+      else timer = window.setTimeout(check, Math.min(remaining, 2_147_483_647));
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [holidayLightsActive]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [dismissed, setDismissed] = useState<Set<number>>(() => {
     try {
@@ -316,8 +338,16 @@ function AnnouncementBanner() {
   });
 
   useEffect(() => {
-    api.get<Announcement[]>('/api/announcements').then(setAnnouncements).catch(() => {});
-  }, []);
+    if (!showMemberAnnouncements) {
+      setAnnouncements([]);
+      return;
+    }
+    let active = true;
+    api.get<Announcement[]>('/api/announcements').then(data => {
+      if (active) setAnnouncements(data);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [showMemberAnnouncements]);
 
   const dismiss = (id: number) => {
     const next = new Set([...dismissed, id]);
@@ -325,8 +355,8 @@ function AnnouncementBanner() {
     sessionStorage.setItem('dismissed_announcements', JSON.stringify([...next]));
   };
 
-  const visible = announcements.filter(a => !dismissed.has(a.id));
-  if (visible.length === 0) return null;
+  const visible = showMemberAnnouncements ? announcements.filter(a => !dismissed.has(a.id)) : [];
+  if (visible.length === 0 && !holidayLights) return null;
 
   const styles: Record<string, string> = {
     warning: 'bg-amber-50 border-amber-300 text-amber-900',
@@ -334,10 +364,17 @@ function AnnouncementBanner() {
     info: 'bg-blue-50 border-cobalt/30 text-ink',
   };
 
+  const banner = 'rounded-lg border px-4 py-3 flex items-start gap-3';
   return (
     <div className="max-w-7xl mx-auto w-full px-4 pt-4 space-y-2">
+      {holidayLights && (
+        <aside aria-label="Holiday lights tour" className={`${banner} ${styles.info} flex-wrap justify-between text-sm`}>
+          <span className="font-semibold">Purcellville Holiday Lights</span>
+          <a href="/holiday-lights/" className="font-semibold text-cobalt underline underline-offset-4 hover:text-cobalt-dark">Plan your drive</a>
+        </aside>
+      )}
       {visible.map(a => (
-        <div key={a.id} className={`rounded-lg border px-4 py-3 flex items-start gap-3 ${styles[a.announcement_type] || styles.info}`}>
+        <div key={a.id} className={`${banner} ${styles[a.announcement_type] || styles.info}`}>
           <div className="flex-1 text-sm">
             <span className="font-semibold">{a.title}</span>
             {a.body && <span className="ml-1 opacity-80">{a.body}</span>}
