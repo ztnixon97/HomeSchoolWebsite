@@ -1,0 +1,170 @@
+[
+  {
+    "id": 1,
+    "address": "108 Upper Heyford Place, Purcellville, VA 20132",
+    "lat": 39.15138786,
+    "lon": -77.71580282
+  },
+  {
+    "id": 2,
+    "address": "825 Pencoast Drive, Purcellville, VA 20132",
+    "lat": 39.15030058,
+    "lon": -77.72137641
+  },
+  {
+    "id": 3,
+    "address": "224 Apsley Terrace, Purcellville, VA 20132",
+    "lat": 39.14936321,
+    "lon": -77.7176123
+  },
+  {
+    "id": 4,
+    "address": "201 E Loudoun Valley Drive, Purcellville, VA 20132",
+    "lat": 39.13924592,
+    "lon": -77.71325121
+  },
+  {
+    "id": 5,
+    "address": "131 N 21st Street, Purcellville, VA 20132",
+    "lat": 39.13722462,
+    "lon": -77.71555338
+  },
+  {
+    "id": 6,
+    "address": "401 Ashleigh Road, Purcellville, VA 20132",
+    "lat": 39.14173581,
+    "lon": -77.72240231
+  },
+  {
+    "id": 7,
+    "address": "300 Oakleigh Court, Purcellville, VA 20132",
+    "lat": 39.14184,
+    "lon": -77.727925
+  },
+  {
+    "id": 8,
+    "address": "530 W Main Street, Purcellville, VA 20132",
+    "lat": 39.137148,
+    "lon": -77.723213
+  },
+  {
+    "id": 9,
+    "address": "321 S Nursery Avenue, Purcellville, VA 20132",
+    "lat": 39.133598,
+    "lon": -77.71727283
+  },
+  {
+    "id": 10,
+    "address": "536 Rugby Court, Purcellville, VA 20132",
+    "lat": 39.1287401,
+    "lon": -77.72169363
+  },
+  {
+    "id": 11,
+    "address": "693 Wintergreen Drive, Purcellville, VA 20132",
+    "lat": 39.12679275,
+    "lon": -77.71920387
+  },
+  {
+    "id": 12,
+    "address": "525 Canterbury Circle, Purcellville, VA 20132",
+    "lat": 39.1310033,
+    "lon": -77.71678716
+  },
+  {
+    "id": 13,
+    "address": "629 Wintergreen Drive, Purcellville, VA 20132",
+    "lat": 39.12716526,
+    "lon": -77.71485726
+  },
+  {
+    "id": 14,
+    "address": "320 Bill Brower Court, Purcellville, VA 20132",
+    "lat": 39.12393256,
+    "lon": -77.71822423
+  },
+  {
+    "id": 15,
+    "address": "400 Gatepost Court, Purcellville, VA 20132",
+    "lat": 39.1241065,
+    "lon": -77.7201259
+  },
+  {
+    "id": 16,
+    "address": "417 Gatepost Court, Purcellville, VA 20132",
+    "lat": 39.12438888,
+    "lon": -77.72144659
+  },
+  {
+    "id": 17,
+    "address": "205 Overridge Court, Purcellville, VA 20132",
+    "lat": 39.12405694,
+    "lon": -77.71504801
+  },
+  {
+    "id": 18,
+    "address": "212 Overridge Court, Purcellville, VA 20132",
+    "lat": 39.12402637,
+    "lon": -77.71434161
+  },
+  {
+    "id": 19,
+    "address": "511 East A Street, Purcellville, VA 20132",
+    "lat": 39.12716009,
+    "lon": -77.7085699
+  },
+  {
+    "id": 20,
+    "address": "653 S Maple Avenue, Purcellville, VA 20132",
+    "lat": 39.12757794,
+    "lon": -77.70349094
+  },
+  {
+    "id": 21,
+    "address": "636 S Maple Avenue, Purcellville, VA 20132",
+    "lat": 39.128042,
+    "lon": -77.703167
+  },
+  {
+    "id": 22,
+    "address": "811 Stephan Mace Court, Purcellville, VA 20132",
+    "lat": 39.12898385,
+    "lon": -77.69891112
+  },
+  {
+    "id": 23,
+    "address": "842 Kinvarra Place, Purcellville, VA 20132",
+    "lat": 39.13019854,
+    "lon": -77.69719043
+  },
+  {
+    "id": 24,
+    "address": "600 S Maple Avenue, Purcellville, VA 20132",
+    "lat": 39.131439,
+    "lon": -77.703429
+  },
+  {
+    "id": 25,
+    "address": "150 S 12th Street, Purcellville, VA 20132",
+    "lat": 39.13530009,
+    "lon": -77.70808698
+  },
+  {
+    "id": 26,
+    "address": "17276 Pickwick Drive, Purcellville, VA 20132",
+    "lat": 39.14020632,
+    "lon": -77.6966018
+  },
+  {
+    "id": 27,
+    "address": "17165 Pickwick Drive, Purcellville, VA 20132",
+    "lat": 39.142308,
+    "lon": -77.69317134
+  },
+  {
+    "id": 28,
+    "address": "10 Patrick Henry Circle, Purcellville, VA 20132",
+    "lat": 39.139111,
+    "lon": -77.690743
+  }
+]
