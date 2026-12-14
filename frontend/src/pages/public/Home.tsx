@@ -1,34 +1,10 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFeatures } from '../../features';
 
-const LIGHTS_END = Date.parse('2027-01-01T05:00:00Z');
-
 export default function Home() {
   const features = useFeatures();
-  const [showLights, setShowLights] = useState(() => Date.now() < LIGHTS_END);
-  useEffect(() => {
-    if (!showLights) return;
-    const check = () => setShowLights(Date.now() < LIGHTS_END);
-    const timer = window.setTimeout(check, Math.min(2_147_483_647, Math.max(0, LIGHTS_END - Date.now())));
-    document.addEventListener('visibilitychange', check);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', check);
-    };
-  }, [showLights]);
   return (
     <div className="space-y-16">
-      {showLights && (
-        <aside aria-label="Holiday lights tour" className="panel-quiet mt-1 flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cobalt">This December</p>
-            <p className="mt-1 text-lg font-semibold text-ink">A holiday lights drive</p>
-            <p className="mt-1 text-sm text-ink/70">See Purcellville’s displays and plan a loop from your own front door.</p>
-          </div>
-          <a href="/holiday-lights/" className="btn-primary no-underline">Open the lights map</a>
-        </aside>
-      )}
       <section className="-mx-4 -mt-6 px-4 py-12 md:py-20 china-pattern">
         <div className="grid gap-8 md:grid-cols-[1.1fr_0.9fr] md:items-center">
           <div>
