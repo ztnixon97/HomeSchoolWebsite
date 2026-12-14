@@ -21,14 +21,18 @@ setInterval(isExpired,30000);
 if('serviceWorker' in navigator&&!isExpired()){
   navigator.serviceWorker.register('/holiday-lights/sw.js',{scope:'/holiday-lights/'}).catch(()=>{});
 }
-let rows=[], selected=new Set(), result=null, map, pinGroup, lineGroup, currentBounds;
+let rows=[], selected=new Set(), result=null, map, pinGroup, lineGroup, currentBounds, resolved=null, provider="apple";
 function make(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function status(message,isError=false){$('status').textContent=message;$('status').classList.toggle('error',isError);}
 function updateSelection(){const c=selected.size;
   $('selection-count').textContent=c+' of '+rows.length+' selected';
   $('submit').disabled=!c||$('form').getAttribute('aria-busy')==='true';
 }
-function resetRoute(){result=null;$('results').hidden=true;lineGroup?.clearLayers();$('map-caption').textContent=rows.length+' locations on the town map';}
+function resetRoute(){
+  result=null;$('results').hidden=true;lineGroup?.clearLayers();
+  $('map-caption').textContent=rows.length+' displays';
+  if(map&&rows.length)currentBounds=L.latLngBounds(rows.map(s=>[s.lat,s.lon]));
+}
 function addPin(stop,number,opts={}){
   if(!map)return;
   const size=opts.home?26:23;
@@ -54,7 +58,9 @@ function fit(){
 async function api(path,payload){
   const r=await fetch(path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{});
   if(!(r.headers.get('Content-Type')||'').includes('application/json'))throw Error('The service didn’t return a route. Try again.');
-  const data=await r.json();if(!r.ok)throw Error(data.error||'The service didn’t finish.');return data;
+  const data=await r.json();
+  if(!r.ok){const e=Error(data.error||'Can’t plan the drive.');e.matches=data.matches;throw e;}
+  return data;
 }
 function render(data){
   result=data;showPins();
@@ -65,17 +71,49 @@ function render(data){
     currentBounds=outline.getBounds(); currentBounds.extend(pinGroup.getLayers().map(p=>p.getLatLng()));fit();
   }
   $('stats').textContent=data.visits.length+' displays · ~'+Math.round(data.seconds/60)+' min · '+(data.meters/1609.344).toFixed(1)+' mi';
-  $('map-caption').textContent=data.visits.length+' displays on this drive';
-  $('links').replaceChildren();$('order').replaceChildren();
-  data.links.forEach((url,i)=>{
-    const a=make('a','Apple Maps · Leg '+(i+1)+' ↗','map-link');const u=new URL(url);
-    if(u.origin==='https://maps.apple.com'){a.href=u.href;$('links').append(a);}
-  });
+  $('map-caption').textContent=data.visits.length+' displays';
+  $('order').replaceChildren();
+  drawLinks();
   data.visits.forEach(s=>$('order').append(make('li',s.address)));
-  $('route-note').textContent=data.turnarounds+' modeled turnarounds · '+data.right_side+
-    ' passenger-side arrivals. Apple Maps may use a different road between stops.';
   $('results').hidden=false;
 }
+function drawLinks(){
+  if(!result)return;
+  const google=provider==='google', name=google?'Google Maps':'Apple Maps';
+  const hrefs=(google?result.google_links:result.links)||[];
+  $('links').replaceChildren();
+  for(const b of $('providers').querySelectorAll('button')){
+    b.setAttribute('aria-pressed',String(b.dataset.provider===provider));
+  }
+  for(const [i,url] of hrefs.entries()){
+    const u=new URL(url), expected=google?'https://www.google.com':'https://maps.apple.com';
+    if(u.origin!==expected)continue;
+    const label=hrefs.length===1?'Open '+name:'Leg '+(i+1)+' ↗';
+    const a=make('a',label,'map-link');
+    a.href=u.href;a.setAttribute('aria-label',name+' leg '+(i+1));
+    $('links').append(a);
+  }
+}
+$('providers').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-provider]');
+  if(b){provider=b.dataset.provider;drawLinks();}
+});
+function addressMatches(matches){
+  $('matches').replaceChildren();
+  $('matches').hidden=!matches.length;
+  for(const address of matches){
+    const b=make('button',address.address,'address-match');
+    b.type='button';
+    b.addEventListener('click',()=>{
+      resolved=address;$('start').value=address.address;addressMatches([]);
+      $('form').requestSubmit();
+    });
+    $('matches').append(b);
+  }
+}
+$('start').addEventListener('input',()=>{
+  resolved=null;addressMatches([]);resetRoute();showPins();status('');
+});
 function choose(){
   $('choices').replaceChildren();
   rows.forEach(s=>{
@@ -92,11 +130,17 @@ $('fit').addEventListener('click',fit);
 $('form').addEventListener('submit',async event=>{
   event.preventDefault();if(isExpired()||!selected.size)return;
   const start=$('start').value.trim();if(!start){status('Enter a starting address or coordinates.',true);return;}
-  $('form').setAttribute('aria-busy','true');updateSelection();$('choose').inert=true;
-  status('Finding a route. This can take up to a minute.');
-  try{render(await api('/api/holiday-lights/plan',{start,displays:[...selected].sort((a,b)=>a-b)}));status('');}
-  catch(e){status(e.message,true);}
-  finally{$('form').removeAttribute('aria-busy');$('choose').inert=false;updateSelection();}
+  $('form').setAttribute('aria-busy','true');updateSelection();$('choose').inert=true;$('start').disabled=true;
+  status('Planning drive…');
+  try{
+    const request={start,displays:[...selected].sort((a,b)=>a-b)};
+    if(resolved&&resolved.address===start)request.resolved=resolved;
+    render(await api('/api/holiday-lights/plan',request));addressMatches([]);status('');
+  }catch(e){
+    const candidates=Array.isArray(e.matches)?e.matches:[];
+    addressMatches(candidates);status(e.message,!candidates.length);
+  }
+  finally{$('form').removeAttribute('aria-busy');$('choose').inert=false;$('start').disabled=false;updateSelection();}
 });
 (async()=>{
   if(isExpired())return;

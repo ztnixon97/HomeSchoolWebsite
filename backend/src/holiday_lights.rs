@@ -13,6 +13,9 @@ use tokio::sync::Semaphore;
 
 const EXPIRES: i64 = 1_798_779_600; // 2027-01-01 00:00 America/New_York
 const OSRM: &str = "https://router.project-osrm.org";
+// Same Photon search and geographic bias as the co-op owner's Maps app,
+// but via the public endpoint, without an inbound path to the home server.
+const PHOTON: &str = "https://photon.komoot.io/api/";
 const CENSUS: &str = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress";
 const SOURCE: &str = "https://purcellvilleva.gov/DocumentCenter/View/14477/2026-Holiday-Lights-Tour-Scavenger-Hunt-and-Map";
 static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
@@ -31,9 +34,11 @@ struct Display {
 struct PlanRequest {
     start: String,
     displays: Vec<usize>,
+    #[serde(default)]
+    resolved: Option<Point>,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 struct Point {
     address: String,
     lat: f64,
@@ -143,7 +148,210 @@ fn coords(lat: f64, lon: f64) -> Option<Point> {
     }
 }
 
-async fn origin(s: &str) -> Result<Point, ApiError> {
+fn address_tokens(s: &str) -> Vec<&str> {
+    s.split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .collect()
+}
+
+fn street_token(s: &str) -> bool {
+    !matches!(
+        s,
+        "n" | "s"
+            | "e"
+            | "w"
+            | "ne"
+            | "nw"
+            | "se"
+            | "sw"
+            | "north"
+            | "south"
+            | "east"
+            | "west"
+            | "st"
+            | "street"
+            | "ave"
+            | "avenue"
+            | "rd"
+            | "road"
+            | "dr"
+            | "drive"
+            | "hwy"
+            | "highway"
+            | "ct"
+            | "court"
+            | "pl"
+            | "place"
+            | "ln"
+            | "lane"
+            | "ter"
+            | "terrace"
+            | "cir"
+            | "circle"
+            | "blvd"
+            | "boulevard"
+            | "pkwy"
+            | "parkway"
+            | "way"
+            | "trl"
+            | "trail"
+    )
+}
+
+fn street_form(s: &str) -> String {
+    let low = s.to_ascii_lowercase();
+    address_tokens(&low)
+        .into_iter()
+        .map(|t| match t {
+            "north" => "n",
+            "south" => "s",
+            "east" => "e",
+            "west" => "w",
+            "street" => "st",
+            "avenue" => "ave",
+            "road" => "rd",
+            "drive" => "dr",
+            "highway" => "hwy",
+            "court" => "ct",
+            "place" => "pl",
+            "lane" => "ln",
+            "terrace" => "ter",
+            "circle" => "cir",
+            "boulevard" => "blvd",
+            "parkway" => "pkwy",
+            "trail" => "trl",
+            t => t,
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn photon_candidates(raw: &Value, query: &str) -> Vec<Point> {
+    let Some(features) = raw.get("features").and_then(Value::as_array) else {
+        return vec![];
+    };
+    let query = query.to_ascii_lowercase();
+    let tokens = address_tokens(&query);
+    let house = tokens
+        .first()
+        .filter(|t| t.as_bytes().first().is_some_and(u8::is_ascii_digit));
+    let has_address_comma = query.split_once(',');
+    let street_in_query = has_address_comma
+        .and_then(|(head, _)| head.trim().split_once(char::is_whitespace))
+        .map(|(_, rest)| street_form(rest));
+    // A five-digit house number is not a ZIP code.
+    let zip = tokens
+        .iter()
+        .skip(usize::from(house.is_some()))
+        .rev()
+        .find(|t| t.len() == 5 && t.bytes().all(|c| c.is_ascii_digit()));
+    let mut candidates = Vec::new();
+    let mut seen = BTreeSet::new();
+    for f in features {
+        let Some(p) = f.get("properties") else {
+            continue;
+        };
+        let prop = |name: &str| p.get(name).and_then(Value::as_str).unwrap_or("");
+        let street = prop("street");
+        let number = prop("housenumber");
+        let country = prop("countrycode");
+        if !country.eq_ignore_ascii_case("US") {
+            continue;
+        }
+        if zip.is_some_and(|z| z != &prop("postcode")) && !prop("postcode").is_empty() {
+            continue;
+        }
+        if let Some(house) = house {
+            if !number.eq_ignore_ascii_case(house) || street.is_empty() {
+                continue;
+            }
+            let lower = street.to_ascii_lowercase();
+            let meaningful: Vec<_> = address_tokens(&lower)
+                .into_iter()
+                .filter(|t| street_token(t))
+                .collect();
+            if meaningful.is_empty() || !meaningful.iter().all(|t| tokens.contains(t)) {
+                continue;
+            }
+            if street_in_query
+                .as_ref()
+                .is_some_and(|a| *a != street_form(street))
+            {
+                continue;
+            }
+        }
+        let lat = f.pointer("/geometry/coordinates/1").and_then(Value::as_f64);
+        let lon = f.pointer("/geometry/coordinates/0").and_then(Value::as_f64);
+        let Some(mut point) = lat.zip(lon).and_then(|(lat, lon)| coords(lat, lon)) else {
+            continue;
+        };
+        let name = prop("name");
+        let locality = if prop("city").is_empty() {
+            prop("county")
+        } else {
+            prop("city")
+        };
+        let street_line = [number, street]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let first = if street_line.is_empty() {
+            name
+        } else {
+            &street_line
+        };
+        let state = prop("state");
+        let postal = prop("postcode");
+        let state_line = [state, postal]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let mut parts = Vec::new();
+        for part in [first, locality, &state_line] {
+            if !part.is_empty() && !parts.contains(&part) {
+                parts.push(part);
+            }
+        }
+        point.address = parts.join(", ");
+        if point.address.is_empty()
+            || point.address.len() > 300
+            || !seen.insert(point.address.to_ascii_lowercase())
+        {
+            continue;
+        }
+        candidates.push(point);
+    }
+    candidates
+}
+
+fn select_point(mut candidates: Vec<Point>) -> Result<Point, ApiError> {
+    if candidates.len() == 1 {
+        return Ok(candidates.remove(0));
+    }
+    if candidates.is_empty() {
+        return Err(error(
+            StatusCode::BAD_REQUEST,
+            "Address not found. Try adding a city or ZIP code.",
+        ));
+    }
+    Err((
+        StatusCode::CONFLICT,
+        Json(json!({"error":"Choose a starting address.","matches":candidates})),
+    ))
+}
+
+async fn origin(s: &str, resolved: Option<Point>) -> Result<Point, ApiError> {
+    if let Some(p) = resolved {
+        if p.address == s && coords(p.lat, p.lon).is_some() {
+            return Ok(p);
+        }
+        return Err(error(
+            StatusCode::BAD_REQUEST,
+            "Choose the starting address again.",
+        ));
+    }
     if let Some((a, b)) = s.split_once(',') {
         if let (Ok(lat), Ok(lon)) = (a.trim().parse::<f64>(), b.trim().parse::<f64>()) {
             return coords(lat, lon).ok_or_else(|| {
@@ -154,32 +362,45 @@ async fn origin(s: &str) -> Result<Point, ApiError> {
             });
         }
     }
-    let url = format!(
-        "{CENSUS}?address={}&benchmark=Public_AR_Current&format=json",
-        urlencoding::encode(s)
-    );
-    let v = get(&url).await?;
+    let q = urlencoding::encode(s);
+    let photon_url =
+        format!("{PHOTON}?q={q}&limit=7&lang=en&lat=39.1370&lon=-77.7130&countrycode=US");
+    if let Ok(raw) = get(&photon_url).await {
+        let candidates = photon_candidates(&raw, s);
+        if !candidates.is_empty() {
+            return select_point(candidates);
+        }
+    }
+    // Keep Census as a fallback for addresses not yet mapped by Photon.
+    let url = format!("{CENSUS}?address={q}&benchmark=Public_AR_Current&format=json");
+    let v = get(&url).await.map_err(|_| {
+        error(
+            StatusCode::BAD_GATEWAY,
+            "Address lookup is unavailable. Try coordinates.",
+        )
+    })?;
     let matches = v
         .pointer("/result/addressMatches")
         .and_then(Value::as_array)
         .ok_or_else(upstream)?;
-    if matches.len() != 1 {
-        return Err(error(
-            StatusCode::BAD_REQUEST,
-            "Enter a full US street address, with city and state, or latitude, longitude.",
-        ));
-    }
-    let lat = matches[0]
-        .pointer("/coordinates/y")
-        .and_then(Value::as_f64)
-        .ok_or_else(upstream)?;
-    let lon = matches[0]
-        .pointer("/coordinates/x")
-        .and_then(Value::as_f64)
-        .ok_or_else(upstream)?;
-    let mut p = coords(lat, lon).ok_or_else(upstream)?;
-    p.address = s.to_owned();
-    Ok(p)
+    let mut seen = BTreeSet::new();
+    let candidates = matches
+        .iter()
+        .filter_map(|m| {
+            let mut p = coords(
+                m.pointer("/coordinates/y")?.as_f64()?,
+                m.pointer("/coordinates/x")?.as_f64()?,
+            )?;
+            p.address = m
+                .get("matchedAddress")
+                .and_then(Value::as_str)
+                .unwrap_or(s)
+                .to_owned();
+            seen.insert(p.address.to_ascii_lowercase()).then_some(p)
+        })
+        .take(7)
+        .collect();
+    select_point(candidates)
 }
 
 fn osrm_url(service: &str, points: &[Point], ids: &[usize], curb: bool, params: &str) -> String {
@@ -352,9 +573,9 @@ fn rank(route: &Value, path: Vec<usize>) -> Option<Ranked> {
     })
 }
 
-fn apple_links(points: &[Point], path: &[usize]) -> Vec<String> {
+fn direction_links(points: &[Point], path: &[usize], google: bool) -> Vec<String> {
     let n = path.len() - 1;
-    let legs = n.div_ceil(12);
+    let legs = n.div_ceil(if google { 4 } else { 12 });
     let label = |i: usize| {
         if points[i].address.is_empty() {
             format!("{:.6},{:.6}", points[i].lat, points[i].lon)
@@ -362,26 +583,34 @@ fn apple_links(points: &[Point], path: &[usize]) -> Vec<String> {
             points[i].address.clone()
         }
     };
-    (0..legs)
-        .map(|i| {
-            let a = i * n / legs;
-            let b = (i + 1) * n / legs;
-            let mut u = format!(
-                "https://maps.apple.com/directions?mode=driving&source={}&destination={}",
-                urlencoding::encode(&label(path[a])),
-                urlencoding::encode(&label(path[b]))
-            );
-            for &j in &path[a + 1..b] {
-                u.push_str("&waypoint=");
-                u.push_str(&urlencoding::encode(&label(j)));
+    (0..legs).map(|i| {
+        let a = i * n / legs;
+        let b = (i + 1) * n / legs;
+        let from = label(path[a]);
+        let to = label(path[b]);
+        let via = path[a+1..b].iter().map(|&j| label(j)).collect::<Vec<_>>();
+        if google {
+            let mut u = format!("https://www.google.com/maps/dir/?api=1&travelmode=driving&origin={}&destination={}",
+                urlencoding::encode(&from), urlencoding::encode(&to));
+            if !via.is_empty() {
+                u.push_str("&waypoints="); u.push_str(&urlencoding::encode(&via.join("|")));
             }
             u
-        })
-        .collect()
+        } else {
+            let mut u = format!("https://maps.apple.com/directions?mode=driving&source={}&destination={}",
+                urlencoding::encode(&from), urlencoding::encode(&to));
+            for j in via {u.push_str("&waypoint=");u.push_str(&urlencoding::encode(&j));}
+            u
+        }
+    }).collect()
 }
 
-async fn compute(start: &str, selected: Vec<Display>) -> Result<Value, ApiError> {
-    let origin = origin(start).await?;
+async fn compute(
+    start: &str,
+    resolved: Option<Point>,
+    selected: Vec<Display>,
+) -> Result<Value, ApiError> {
+    let origin = origin(start, resolved).await?;
     let mut points = vec![origin.clone()];
     points.extend(selected.iter().map(|s| Point {
         address: s.address.clone(),
@@ -434,7 +663,8 @@ async fn compute(start: &str, selected: Vec<Display>) -> Result<Value, ApiError>
         .map(|&i| &selected[i - 1])
         .collect();
     Ok(
-        json!({"visits":visits,"start":origin,"geometry":r.geom,"links":apple_links(&points,&r.path),
+        json!({"visits":visits,"start":origin,"geometry":r.geom,"links":direction_links(&points,&r.path,false),
+              "google_links":direction_links(&points,&r.path,true),
               "meters":r.meters,"seconds":r.seconds,"turnarounds":r.turns,"right_side":r.right}),
     )
 }
@@ -465,14 +695,17 @@ async fn plan(Json(input): Json<PlanRequest>) -> Result<impl IntoResponse, ApiEr
         )
     })?;
     let selected = unique.into_iter().map(|i| list()[i - 1].clone()).collect();
-    let result = tokio::time::timeout(Duration::from_secs(52), compute(s, selected))
-        .await
-        .map_err(|_| {
-            error(
-                StatusCode::GATEWAY_TIMEOUT,
-                "Routing timed out. Try again shortly.",
-            )
-        })??;
+    let result = tokio::time::timeout(
+        Duration::from_secs(52),
+        compute(s, input.resolved, selected),
+    )
+    .await
+    .map_err(|_| {
+        error(
+            StatusCode::GATEWAY_TIMEOUT,
+            "Routing timed out. Try again shortly.",
+        )
+    })??;
     drop(permit);
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(result)))
 }
@@ -494,7 +727,7 @@ mod tests {
         let p = vec![coords(39.0, -77.0).unwrap(); 29];
         let mut path: Vec<_> = (0..29).collect();
         path.push(0);
-        let links = apple_links(&p, &path);
+        let links = direction_links(&p, &path, false);
         assert_eq!(links.len(), 3);
         assert_eq!(
             links
@@ -504,6 +737,45 @@ mod tests {
             26
         );
         assert!(links.iter().all(|l| l.matches("&waypoint=").count() <= 11));
+        let google = direction_links(&p, &path, true);
+        assert_eq!(google.len(), 8);
+        assert!(google.iter().all(|l| l.matches("%7C").count() <= 2));
+        assert_eq!(
+            google
+                .iter()
+                .map(|l| usize::from(l.contains("&waypoints=")) + l.matches("%7C").count())
+                .sum::<usize>(),
+            21
+        );
+    }
+
+    #[test]
+    fn photon_distinguishes_house_number_from_zip() {
+        let raw = json!({"features": [
+            {"properties":{"countrycode":"US","housenumber":"38380","street":"West Maple Road","city":"Hamilton","state":"Virginia","postcode":"20158"},"geometry":{"coordinates":[-77.65,39.13]}}
+        ]});
+        assert_eq!(
+            photon_candidates(&raw, "38380 W Maple Rd Hamilton VA").len(),
+            1
+        );
+        assert_eq!(
+            photon_candidates(&raw, "38380 W Maple Rd, Hamilton, VA 20158").len(),
+            1
+        );
+        assert!(photon_candidates(&raw, "38380 W Maple Rd, Hamilton, VA 20175").is_empty());
+    }
+
+    #[test]
+    fn photon_checks_exact_house_and_direction() {
+        let raw = json!({"features": [
+            {"properties":{"countrycode":"US","housenumber":"221","street":"North Nursery Avenue","city":"Purcellville","state":"Virginia","postcode":"20132"},"geometry":{"coordinates":[-77.71,39.13]}},
+            {"properties":{"countrycode":"US","housenumber":"221","street":"South Nursery Avenue","city":"Purcellville","state":"Virginia","postcode":"20132"},"geometry":{"coordinates":[-77.72,39.13]}},
+            {"properties":{"countrycode":"US","housenumber":"222","street":"South Nursery Avenue","city":"Purcellville","state":"Virginia","postcode":"20132"},"geometry":{"coordinates":[-77.72,39.14]}}
+        ]});
+        let hits = photon_candidates(&raw, "221 S Nursery Ave, Purcellville, VA 20132");
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].address.starts_with("221 South Nursery Avenue"));
+        assert!(photon_candidates(&raw, "221 Maple Ave, Purcellville, VA 20132").is_empty());
     }
     #[test]
     fn directed_search_makes_a_closed_tour() {

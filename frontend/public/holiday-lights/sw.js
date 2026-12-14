@@ -1,5 +1,5 @@
 'use strict';
-const NAME='wlpc-purcellville-lights-2026-v1';
+const NAME='wlpc-purcellville-lights-2026-v2';
 const DEADLINE=Date.parse('2027-01-01T05:00:00Z');
 const ROOT='/holiday-lights/';
 const ASSETS=[ROOT,ROOT+'style.css',ROOT+'app.js',ROOT+'leaflet.css',ROOT+'leaflet.js',
